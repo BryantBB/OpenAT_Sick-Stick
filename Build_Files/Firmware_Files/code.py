@@ -1,27 +1,9 @@
-"""Sick Stick - Minecraft Java controller (December 17 test version).
-
-For Adafruit KB2040 + MCP23017 and two analog joysticks.
-Based on our November 4 working code and updated for the 10-switch handle.
-
-TOMORROW:
-1. Back up the old CIRCUITPY/code.py. Repair/verify wiring with USB unplugged.
-2. Install this code.py with SEND_HID = False. Open Mu's serial console.
-3. Keep both joysticks centered during startup calibration.
-4. Press/release each switch, verify each direction and the red button.
-5. Correct the settings below if needed. Only then set SEND_HID = True.
-6. Save, center the sticks, release the buttons and open Minecraft Java.
-
-Libraries in CIRCUITPY/lib:
-  adafruit_mcp230xx, adafruit_bus_device, adafruit_hid
-Use the library bundle matching the installed CircuitPython major version.
-
-Not yet hardware-tested on our assembled 10-button controller.
-"""
+# Sick Stick - Minecraft Java controller (December 17 test version). 
 
 # ======================= SETTINGS - EDIT HERE ========================
 # False = serial diagnostic only (no keyboard/mouse output).
-# True = Minecraft, AFTER confirming the wiring and joystick directions.
-SEND_HID = False
+# True = Minecraft
+SEND_HID = True
 
 # MCP23017 connected through the KB2040 STEMMA QT cable.
 MCP_ADDRESS = 0x20
@@ -32,16 +14,16 @@ MCP_ADDRESS = 0x20
 # Reported wiring as of Dec 16; actions are provisional until a grip test.
 # Edit either column to change the wiring or the control assignment.
 BUTTON_MAP = (
-    ("A5", "ATTACK"),       # 01 - left mouse / hold to mine
-    ("A4", "USE"),          # 02 - right mouse / place or use
+    ("A5", "VIEW"),       # 01 -  F5 camera perspective
+    ("A4", "SPRINT"),          # 02 - Left Ctrl
     ("B5", "JUMP"),         # 03 - Space
     ("A3", "SNEAK"),        # 04 - Left Shift
-    ("A2", "SPRINT"),       # 05 - Left Ctrl
+    ("A2", "USE"),       # 05 -  right mouse / place or use
     ("B0", "INVENTORY"),    # 06 - E
     ("B1", "DROP"),         # 07 - Q
     ("B2", "HOTBAR_PREV"),  # 08 - scroll up once
     ("B3", "HOTBAR_NEXT"),  # 09 - scroll down once
-    ("B4", "VIEW"),         # 10 - F5 camera perspective
+    ("B4", "ATTACK"),         # 10 - left mouse / hold to mine,
 )
 
 # Original red base button: previously D2 = Escape/Pause.
@@ -51,23 +33,23 @@ RED_PIN = "D2"
 
 # Top-stick click is NOT confirmed. Leave disabled until the pin is verified.
 # If used later, set TOP_CLICK_PIN to the actual KB2040 pin, e.g. "D4".
-TOP_CLICK_PIN = None
-TOP_CLICK_ACTION = "PICK_BLOCK"
+TOP_CLICK_PIN = "D7"
+TOP_CLICK_ACTION = "USE"
 
 # Large joystick: keep original working axes/directions.
-BOTTOM_X_PIN = "A0"
-BOTTOM_Y_PIN = "A1"
+BOTTOM_X_PIN = "A1"
+BOTTOM_Y_PIN = "A0"
 BOTTOM_FLIP_X = False
 BOTTOM_FLIP_Y = False
 
-# Small joystick: A2/A3 are planned, not yet fully verified.
-# Repair/test the loose wire FIRST. False disables camera HID output.
+# Small thumbstick - mouse movement
 ENABLE_CAMERA = True
 TOP_X_PIN = "A2"
 TOP_Y_PIN = "A3"
+
 TOP_SWAP_AXES = False
-TOP_FLIP_X = False
-TOP_FLIP_Y = False
+TOP_FLIP_X = True
+TOP_FLIP_Y = True
 
 # Tuning: increase deadzone for small stable drift; do not mask wiring faults.
 MOVE_ENGAGE = 0.18       # original movement threshold
@@ -319,12 +301,18 @@ def diagnostic(adcs, mcp, direct, centers):
             print("PRESS direct", direct[i][0], direct[i][1])
         for i in released:
             print("RELEASE direct", direct[i][0], direct[i][1])
-        if now - last_print >= 0.65:
+        if now - last_print >= 0.10:
             vals = read_axes(adcs)
             axes = [normalized(vals[i], centers[i], AXIS_MIN[i], AXIS_MAX[i])
                     for i in range(4)]
             bx = -axes[0] if BOTTOM_FLIP_X else axes[0]
             by = -axes[1] if BOTTOM_FLIP_Y else axes[1]
+            #print(
+            #    "A1:", vals[0],
+            #    "A0:", vals[1],
+            #    "Normalized X:", round(bx, 3),
+            #    "Normalized Y:", round(by, 3)
+            #)
             tx, ty = (axes[3], axes[2]) if TOP_SWAP_AXES else (axes[2], axes[3])
             tx = -tx if TOP_FLIP_X else tx
             ty = -ty if TOP_FLIP_Y else ty
